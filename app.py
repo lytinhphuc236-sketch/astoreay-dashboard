@@ -174,7 +174,7 @@ def facebook_conversations():
         return json_error("Chưa cấu hình FB_PAGE_ID.", 503)
     try:
         result = meta_get(f"{page_id}/conversations", {
-            "fields": "id,updated_time,participants",
+            "fields": "id,updated_time,participants,messages.limit(1){id,message,created_time,from}",
             "platform": "messenger",
             "limit": 15,
         })
