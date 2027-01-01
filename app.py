@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import os
 from functools import wraps
@@ -155,7 +156,7 @@ def facebook_insights():
         return json_error("Chưa cấu hình FB_PAGE_ID.", 503)
     try:
         result = meta_get(f"{page_id}/insights", {
-            "metric": "page_post_engagements,page_impressions_unique",
+            "metric": "page_post_engagements,page_impressions",
             "period": "day",
         })
         return jsonify({"ok": True, **result})
@@ -201,6 +202,13 @@ def facebook_webhook_verify():
 def facebook_webhook_receive():
     # Meta sends change notifications here. The dashboard currently reads
     # current data from Graph API when a user opens the Facebook section.
+    secret = os.getenv("FB_APP_SECRET", "")
+    if not secret:
+        return "Webhook app secret is not configured", 503
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    expected = "sha256=" + hmac.new(secret.encode(), request.get_data(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        return "Invalid signature", 403
     payload = request.get_json(silent=True) or {}
     if payload.get("object") != "page":
         return "Ignored", 404
