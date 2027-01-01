@@ -25,6 +25,8 @@ This project now needs a **Render Web Service**, not a Render Static Site or Git
    - `DASHBOARD_PASSWORD`: a strong, unique dashboard password
    - `FB_PAGE_ID`: the ID of the Page you administer
    - `FB_PAGE_ACCESS_TOKEN`: Page access token for that Page
+   - `FB_VERIFY_TOKEN`: a random phrase used only if you configure Meta Webhooks
+   - `FB_APP_SECRET`: Meta app secret used to verify incoming webhook signatures
    - `SECRET_KEY`: a long random secret (Render Blueprint can generate this)
    - `COOKIE_SECURE`: `true`
 5. Deploy. Open the Render URL, sign in with `DASHBOARD_PASSWORD`, then choose **Facebook** in the sidebar.
