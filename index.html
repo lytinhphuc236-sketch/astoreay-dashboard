@@ -6,7 +6,30 @@
 <title>Astoreay — Workspace Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js">
+async function apiGet(url){const r=await fetch(url,{credentials:'same-origin'});const d=await r.json().catch(()=>({error:'Máy chủ trả về dữ liệu không hợp lệ.'}));if(!r.ok)throw new Error(d.error||'Yêu cầu thất bại');return d}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function checkLogin(){try{const s=await apiGet('/api/auth/status');if(!s.password_configured){$('#loginError').textContent='Chủ website chưa cấu hình DASHBOARD_PASSWORD trên Render.';$('#loginGate').style.display='grid';return}$('#loginGate').style.display=s.authenticated?'none':'grid';if(s.authenticated)$('#loginError').textContent=''}catch(e){$('#loginGate').style.display='grid';$('#loginError').textContent=e.message}}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='Đang đăng nhập...';try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:$('#loginPassword').value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Đăng nhập thất bại');$('#loginPassword').value='';$('#loginGate').style.display='none';showToast('Đăng nhập thành công')}catch(err){$('#loginError').textContent=err.message}});
+$('#logoutBtn').addEventListener('click',async()=>{try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});$('#loginGate').style.display='grid';showToast('Đã đăng xuất')}catch(e){showToast('Không thể đăng xuất')}});
+async function loadFacebook(){
+ const panel=$('#facebookPanel');$('#genericOtherPanel').style.display='none';panel.style.display='block';$('#fbConnection').textContent='Đang đồng bộ Fanpage...';
+ try{
+  const d=await apiGet('/api/facebook/overview');const p=d.page||{};const posts=d.posts||[];
+  $('#fbConnection').textContent='Đã kết nối: '+(p.name||'Fanpage');$('#fbFollowers').textContent=(p.followers_count??'—').toLocaleString?.('vi-VN')??'—';$('#fbLikes').textContent=(p.fan_count??'—').toLocaleString?.('vi-VN')??'—';$('#fbPostCount').textContent=posts.length;$('#fbPageName').textContent=p.name||'Fanpage';$('#fbPageId').textContent='ID: '+(p.id||'—');
+  $('#fbPosts').innerHTML=posts.length?posts.map(x=>'<div class="fb-post"><div class="fb-post-head"><b>'+esc(x.id)+'</b><span>'+esc(x.created_time||'')+'</span></div><p>'+esc(x.message||'(Bài viết không có nội dung văn bản)')+'</p><div class="fb-post-meta"><span>♥ '+esc(x.reactions?.summary?.total_count??0)+' tương tác</span><span>▤ '+esc(x.comments?.summary?.total_count??0)+' bình luận</span><span>↗ '+esc(x.shares?.count??0)+' chia sẻ</span></div><button data-comments="'+esc(x.id)+'">Xem bình luận</button>'+(x.permalink_url?'<a href="'+esc(x.permalink_url)+'" target="_blank" rel="noopener" style="font-size:10px;color:#c084fc;margin-left:10px">Mở trên Facebook ↗</a>':'')+'</div>').join(''):'<p class="fb-muted">Fanpage chưa có bài viết hoặc ứng dụng chưa được cấp quyền đọc.</p>';
+  loadInsights();loadConversations();
+ }catch(e){$('#fbConnection').textContent='Chưa kết nối được';$('#fbPosts').innerHTML='<p class="fb-muted">'+esc(e.message)+'</p><p class="fb-muted" style="margin-top:8px">Kiểm tra FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN và quyền của ứng dụng Meta trong Render Environment.</p>'}
+}
+async function loadInsights(){try{const d=await apiGet('/api/facebook/insights');$('#fbInsights').innerHTML=(d.data||[]).map(x=>'<div class="fb-row"><b>'+esc(x.title||x.name)+'</b><small>'+esc(x.values?.slice(-1)[0]?.value??'—')+' · '+esc(x.period||'')+'</small></div>').join('')||'Meta chưa trả dữ liệu Insights.'}catch(e){$('#fbInsights').textContent=e.message}}
+async function loadConversations(){try{const d=await apiGet('/api/facebook/conversations');$('#fbMessages').innerHTML=(d.data||[]).map(x=>'<div class="fb-row"><b>Cuộc trò chuyện</b><small>'+esc(x.updated_time||'')+' · ID: '+esc(x.id)+'</small></div>').join('')||'Chưa có cuộc trò chuyện hoặc Meta chưa cấp quyền Messenger.'}catch(e){$('#fbMessages').textContent=e.message}}
+$('#fbRefresh').addEventListener('click',loadFacebook);
+$('#fbPosts').addEventListener('click',async e=>{const b=e.target.closest('[data-comments]');if(!b)return;$('#fbComments').textContent='Đang tải bình luận...';try{const d=await apiGet('/api/facebook/posts/'+encodeURIComponent(b.dataset.comments)+'/comments');$('#fbComments').innerHTML=(d.data||[]).map(x=>'<div class="fb-row"><b>'+esc(x.from?.name||'Người dùng Facebook')+'</b><small>'+esc(x.created_time||'')+'</small>'+esc(x.message||'')+'</div>').join('')||'Bài viết chưa có bình luận.'}catch(err){$('#fbComments').textContent=err.message}});
+document.querySelectorAll('.nav-btn[data-page="Facebook"]').forEach(b=>b.addEventListener('click',()=>{if($('#loginGate').style.display!=='none')return;$('#genericOtherPanel').style.display='none';$('#facebookPanel').style.display='block';loadFacebook()}));
+document.querySelectorAll('.nav-btn[data-page]:not([data-page="Facebook"])').forEach(b=>b.addEventListener('click',()=>{if($('#facebookPanel'))$('#facebookPanel').style.display='none';if($('#genericOtherPanel'))$('#genericOtherPanel').style.display='block'}));
+checkLogin();
+
+</script>
 <style>
 :root{--bg:#090b14;--panel:#101321;--panel2:#15192a;--line:rgba(255,255,255,.075);--text:#edf0fa;--muted:#8c93aa;--purple:#a855f7;--pink:#ec4899;--cyan:#38bdf8;--green:#34d399;--yellow:#fbbf24;--sidebar:238px}
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(ellipse at 75% -15%,rgba(124,58,237,.2),transparent 40%),var(--bg);color:var(--text);min-height:100vh}
@@ -18,6 +41,15 @@ button,input{font:inherit}.shell{display:flex;min-height:100vh}.sidebar{width:va
 @media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.middle{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}}
 @media(max-width:700px){:root{--sidebar:0px}.sidebar{width:100%;height:66px;inset:auto 0 0;padding:7px 10px;border-right:0;border-top:1px solid var(--line);flex-direction:row;align-items:center;justify-content:space-around}.brand,.nav-caption,.nav-spacer,.side-profile{display:none}.nav{display:flex;width:100%;justify-content:space-around;gap:3px}.nav-btn{width:auto;flex:1;justify-content:center;padding:10px 4px;font-size:0;gap:0}.nav-btn svg{width:20px;height:20px}.main{margin-left:0;width:100%;padding-bottom:66px}.topbar{height:62px;padding:0 16px}.search{width:min(190px,52vw)}.top-actions{gap:7px}.content{padding:23px 15px 25px}.page-head{align-items:flex-start}.page-head h1{font-size:21px}.page-head p{max-width:240px;line-height:1.5}.primary{padding:10px 11px;font-size:10px}.stats{gap:10px}.panel{padding:14px}.stat-value{font-size:22px}.chart-area{height:205px}.bottom{gap:10px}}
 @media(max-width:380px){.stats{grid-template-columns:1fr}.topbar .crumb{display:none}.search{width:100%}.page-head{flex-direction:column}.primary{align-self:flex-start}}
+
+.fb-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#ffffff05;font-size:11px;color:var(--muted)}
+.fb-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fbbf24;margin-right:8px;box-shadow:0 0 12px currentColor}
+.fb-list{display:grid;gap:12px}.fb-post{padding:13px;border:1px solid var(--line);border-radius:11px;background:#ffffff04}.fb-post-head{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:var(--muted);margin-bottom:9px}.fb-post p{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.fb-post-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:12px}.fb-post button{margin-top:10px;border:1px solid #a855f755;background:#a855f718;color:#d8b4fe;border-radius:7px;padding:7px 10px;font-size:10px;cursor:pointer}
+.fb-muted{color:var(--muted);font-size:11px;line-height:1.7}.fb-row{padding:10px 0;border-bottom:1px solid var(--line);font-size:11px;line-height:1.6}.fb-row:last-child{border-bottom:0}.fb-row b{color:var(--text)}.fb-row small{display:block;color:var(--muted);margin-top:3px}
+.login-gate{position:fixed;inset:0;z-index:50;background:rgba(5,7,15,.96);display:grid;place-items:center;padding:20px;backdrop-filter:blur(15px)}
+.login-card{width:min(390px,100%);padding:28px;border:1px solid #a855f755;border-radius:18px;background:#121627;box-shadow:0 20px 70px #0009}
+.login-card h2{font-size:20px;margin:12px 0 7px}.login-card p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:18px}
+.login-card input{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#080b15;color:white;outline:none;margin-bottom:12px}.login-error{font-size:11px;color:#fb7185;min-height:18px;margin:0 0 9px}
 </style>
 </head>
 <body>
@@ -30,6 +62,7 @@ button,input{font:inherit}.shell{display:flex;min-height:100vh}.sidebar{width:va
   <button class="nav-btn" data-page="Dự án" title="Dự án"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7.5A2.5 2.5 0 015.5 5H10l2 2h6.5A2.5 2.5 0 0121 9.5v8a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></svg>Dự án</button>
   <button class="nav-btn" data-page="Công việc" title="Công việc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/></svg>Công việc</button>
   <button class="nav-btn" data-page="Thành viên" title="Thành viên"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0112 0v1M16 5.5a3 3 0 010 5.8M18 14a5 5 0 013 4.5V20"/></svg>Thành viên</button>
+  <button class="nav-btn" data-page="Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4z"/></svg>Facebook</button>
   <button class="nav-btn" data-page="Phân tích" title="Phân tích"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h17"/><path d="M7 15l4-4 3 2 6-7"/></svg>Phân tích</button>
  </nav>
  <div class="nav-caption" style="margin-top:24px">Preferences</div>
@@ -39,6 +72,7 @@ button,input{font:inherit}.shell{display:flex;min-height:100vh}.sidebar{width:va
 <main class="main">
 <header class="topbar"><div class="crumb">Workspace <span style="color:#596078"> / </span> <b id="crumb">Tổng quan</b></div><div class="top-actions">
  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="searchInput" placeholder="Tìm kiếm..." aria-label="Tìm kiếm"></label>
+ <button class="top-btn" id="logoutBtn" aria-label="Đăng xuất" title="Đăng xuất" style="font-size:11px">↪</button>
  <button class="top-btn" id="notifyBtn" aria-label="Thông báo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
  </div></header>
 <div class="content" id="dashboardPage">
@@ -73,12 +107,31 @@ button,input{font:inherit}.shell{display:flex;min-height:100vh}.sidebar{width:va
   </div></article>
  </section>
 </div>
-<div class="content empty-page" id="otherPage"><section class="page-head"><div><div class="eyebrow">WORKSPACE</div><h1 id="otherTitle">Dự án</h1><p id="otherDesc">Quản lý và theo dõi hoạt động của bạn.</p></div><button class="primary" id="otherAction">＋ Tạo mới</button></section><article class="panel"><div class="panel-head"><div><h2 id="otherPanelTitle">Danh sách</h2><p>Nội dung mẫu sẽ được phát triển trong các bước tiếp theo.</p></div></div><p style="font-size:12px;color:var(--muted);line-height:1.8">Đây là khu vực <b id="otherInline" style="color:#d8b4fe">Dự án</b>. Thanh điều hướng đã hoạt động; bạn có thể chuyển qua lại giữa các mục trong workspace.</p></article></div>
+<div class="content empty-page" id="otherPage"><section class="page-head"><div><div class="eyebrow">WORKSPACE</div><h1 id="otherTitle">Dự án</h1><p id="otherDesc">Quản lý và theo dõi hoạt động của bạn.</p></div><button class="primary" id="otherAction">＋ Tạo mới</button></section><section id="facebookPanel" style="display:none">
+ <div class="fb-toolbar"><div><span class="fb-status-dot"></span><span id="fbConnection">Đang kiểm tra kết nối...</span></div><button class="primary" id="fbRefresh">↻ Đồng bộ dữ liệu</button></div>
+ <section class="grid stats" id="fbStats">
+  <article class="panel"><div class="stat-top"><span>Người theo dõi</span><span class="stat-icon">◎</span></div><div class="stat-value" id="fbFollowers">—</div><div class="stat-foot">Tổng số liệu Meta cung cấp</div></article>
+  <article class="panel"><div class="stat-top"><span>Lượt thích trang</span><span class="stat-icon">♥</span></div><div class="stat-value" id="fbLikes">—</div><div class="stat-foot">Fanpage likes</div></article>
+  <article class="panel"><div class="stat-top"><span>Bài viết gần đây</span><span class="stat-icon">▤</span></div><div class="stat-value" id="fbPostCount">—</div><div class="stat-foot">Tối đa 10 bài gần nhất</div></article>
+  <article class="panel"><div class="stat-top"><span>Tên Fanpage</span><span class="stat-icon">f</span></div><div class="stat-value" id="fbPageName" style="font-size:17px">—</div><div class="stat-foot" id="fbPageId">Chưa kết nối</div></article>
+ </section>
+ <section class="grid bottom">
+  <article class="panel"><div class="panel-head"><div><h2>Bài viết Fanpage</h2><p>Nội dung và lượt tương tác Meta trả về</p></div></div><div id="fbPosts" class="fb-list"><p class="fb-muted">Chưa có dữ liệu.</p></div></article>
+  <div class="grid" style="gap:16px">
+   <article class="panel"><div class="panel-head"><div><h2>Page Insights</h2><p>Thống kê do Meta cho phép</p></div></div><div id="fbInsights" class="fb-muted">Chưa tải thống kê.</div></article>
+   <article class="panel"><div class="panel-head"><div><h2>Messenger</h2><p>Các cuộc trò chuyện gần đây</p></div></div><div id="fbMessages" class="fb-muted">Chưa tải tin nhắn.</div></article>
+  </div>
+ </section>
+ <article class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Bình luận bài viết</h2><p>Chọn “Xem bình luận” ở từng bài viết</p></div></div><div id="fbComments" class="fb-muted">Chưa chọn bài viết.</div></article>
+</section>
+<article class="panel" id="genericOtherPanel"><div class="panel-head"><div><h2 id="otherPanelTitle">Danh sách</h2><p>Nội dung mẫu sẽ được phát triển trong các bước tiếp theo.</p></div></div><p style="font-size:12px;color:var(--muted);line-height:1.8">Đây là khu vực <b id="otherInline" style="color:#d8b4fe">Dự án</b>. Thanh điều hướng đã hoạt động; bạn có thể chuyển qua lại giữa các mục trong workspace.</p></article></div>
 </main></div><div class="toast" id="toast"></div>
+<div class="login-gate" id="loginGate"><div class="login-card"><div class="brand-mark">A</div><h2>Đăng nhập Astoreay</h2><p>Khu vực quản trị được bảo vệ. Nhập mật khẩu dashboard do chủ website thiết lập trên Render.</p><form id="loginForm"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu quản trị" required><div class="login-error" id="loginError"></div><button class="primary" type="submit" style="width:100%">Đăng nhập</button></form></div></div>
+
 <script>
 const $=s=>document.querySelector(s);let chart;
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
-const descriptions={'Tổng quan':'Theo dõi hoạt động và tiến độ workspace của bạn.','Dự án':'Quản lý, phân công và theo dõi các dự án.','Công việc':'Theo dõi danh sách công việc và thời hạn.','Thành viên':'Quản lý thành viên trong workspace.','Phân tích':'Xem báo cáo và dữ liệu hoạt động.','Cài đặt':'Tùy chỉnh thông tin và cấu hình workspace.'};
+const descriptions={'Tổng quan':'Theo dõi hoạt động và tiến độ workspace của bạn.','Dự án':'Quản lý, phân công và theo dõi các dự án.','Công việc':'Theo dõi danh sách công việc và thời hạn.','Thành viên':'Quản lý thành viên trong workspace.','Phân tích':'Xem báo cáo và dữ liệu hoạt động.','Facebook':'Theo dõi dữ liệu Fanpage Facebook.','Cài đặt':'Tùy chỉnh thông tin và cấu hình workspace.'};
 document.querySelectorAll('.nav-btn[data-page]').forEach(btn=>btn.addEventListener('click',()=>{const page=btn.dataset.page;document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b===btn));$('#crumb').textContent=page;const home=page==='Tổng quan';$('#dashboardPage').style.display=home?'block':'none';$('#otherPage').style.display=home?'none':'block';$('#otherTitle').textContent=page;$('#otherDesc').textContent=descriptions[page];$('#otherPanelTitle').textContent=page+' · Tổng quan';$('#otherInline').textContent=page;window.scrollTo({top:0,behavior:'smooth'});}));
 $('#newProject').addEventListener('click',()=>showToast('Chức năng tạo dự án sẽ được bổ sung ở bản tiếp theo.'));
 $('#otherAction').addEventListener('click',()=>showToast('Chức năng này sẽ được bổ sung ở bản tiếp theo.'));
