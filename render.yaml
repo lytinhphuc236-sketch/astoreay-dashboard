@@ -18,5 +18,7 @@ services:
         sync: false
       - key: FB_VERIFY_TOKEN
         sync: false
+      - key: FB_APP_SECRET
+        sync: false
       - key: META_GRAPH_VERSION
         value: v27.0
