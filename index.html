@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astoreay Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: #141b2d;
+      --card-hover: #1a2338;
+      --border: rgba(255,255,255,0.06);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #a855f7;
+      --accent2: #ec4899;
+      --blue: #38bdf8;
+      --green: #34d399;
+      --pink: #f472b6;
+      --purple: #c084fc;
+      --sidebar-w: 220px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 40%, #831843 100%);
+      min-height: 100vh;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Outer glow frame */
+    .app-wrapper {
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 1280px;
+      background: rgba(11, 15, 26, 0.92);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 
+        0 25px 50px -12px rgba(0,0,0,0.5),
+        0 0 0 1px rgba(168,85,247,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      display: flex;
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+    }
+
+    /* ========== SIDEBAR ========== */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: rgba(15, 20, 35, 0.95);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 24px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .nav-section {
+      margin-bottom: 8px;
+    }
+
+    .nav-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 8px 12px 6px;
+      font-weight: 500;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 2px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(168,85,247,0.25), rgba(236,72,153,0.15));
+      color: #fff;
+      box-shadow: 0 0 20px rgba(168,85,247,0.15);
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.85;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ========== MAIN ========== */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+    }
+
+    .search-box {
+      flex: 1;
+      max-width: 320px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px 10px 40px;
+      color: var(--text);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: rgba(168,85,247,0.5);
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 12px 4px 4px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .user-name {
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* Content */
+    .content {
+      padding: 20px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    /* Cards common */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      transition: background 0.2s;
+    }
+
+    .card:hover {
+      background: var(--card-hover);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(168,85,247,0.15);
+      color: var(--purple);
+      font-weight: 500;
+    }
+
+    /* Grid layouts */
+    .row {
+      display: grid;
+      gap: 16px;
+    }
+
+    .row-top {
+      grid-template-columns: 1.4fr 0.7fr 0.9fr;
+    }
+
+    .row-mid {
+      grid-template-columns: 1.6fr 1fr;
+    }
+
+    .row-bot {
+      grid-template-columns: 1.4fr 1fr;
+    }
+
+    /* Product cards */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .product-card {
+      background: linear-gradient(160deg, rgba(30,27,75,0.6), rgba(76,29,149,0.3));
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 12px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(168,85,247,0.08));
+      pointer-events: none;
+    }
+
+    .product-img {
+      width: 100%;
+      height: 70px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .product-name {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .product-price {
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #c084fc, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Donut + stats */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .donut-chart {
+      width: 110px;
+      height: 110px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .donut-center span:first-child {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .donut-center span:last-child {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Metric cards */
+    .metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: linear-gradient(135deg, rgba(168,85,247,0.12), rgba(236,72,153,0.08));
+      border-radius: 14px;
+      border: 1px solid rgba(168,85,247,0.15);
+      padding: 14px 16px;
+    }
+
+    .metric-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.7rem;
+    }
+
+    .up { color: var(--green); }
+    .down { color: #f87171; }
+
+    /* Big number card */
+    .big-stat {
+      background: linear-gradient(135deg, rgba(236,72,153,0.2), rgba(168,85,247,0.15));
+      border-radius: 16px;
+      border: 1px solid rgba(236,72,153,0.25);
+      padding: 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .big-stat::after {
+      content: '';
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(236,72,153,0.25), transparent 70%);
+      top: -30px;
+      right: -30px;
+    }
+
+    .big-stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .big-stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #f472b6, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .progress-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #a855f7, #ec4899);
+    }
+
+    /* Chart containers */
+    .chart-box {
+      height: 180px;
+      position: relative;
+    }
+
+    .chart-box.tall {
+      height: 200px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      color: var(--text);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .status.success { background: rgba(52,211,153,0.15); color: var(--green); }
+    .status.pending { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .status.failed { background: rgba(248,113,113,0.15); color: #f87171; }
+
+    /* Bar chart section */
+    .bar-legend {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 8px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .bar-legend span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .row-top, .row-mid, .row-bot {
+        grid-template-columns: 1fr;
+      }
+      .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 12px;
+        gap: 8px;
+      }
+      .nav-section, .sidebar-bottom, .nav-label {
+        display: none;
+      }
+      .logo {
+        padding: 0 8px 0 0;
+      }
+      .app-wrapper {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <div class="dashboard">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon">A</div>
+          <span>Astoreay</span>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">Menu</div>
+          <div class="nav-item active">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Dashboard
+          </div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            Products
+          </div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Orders
+          </div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Customers
+          </div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Analytics
+          </div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">More</div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Settings
+          </div>
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Support
+          </div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="nav-item">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <div class="main">
+        <header class="topbar">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search..." />
+          </div>
+          <div class="topbar-right">
+            <button class="icon-btn">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <button class="icon-btn">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </button>
+            <div class="user-chip">
+              <div class="avatar">JD</div>
+              <span class="user-name">John Doe</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="content">
+          <!-- ROW 1: Products + Donut + Metrics -->
+          <div class="row row-top">
+            <!-- Products -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Product Partners</span>
+                <span class="badge">View all</span>
+              </div>
+              <div class="products-grid">
+                <div class="product-card">
+                  <div class="product-img" style="background: linear-gradient(135deg,#3b82f6,#1d4ed8);">👕</div>
+                  <div class="product-name">Classic Tee</div>
+                  <div class="product-price">$29.00</div>
+                </div>
+                <div class="product-card">
+                  <div class="product-img" style="background: linear-gradient(135deg,#f97316,#ea580c);">🧥</div>
+                  <div class="product-name">Orange Hoodie</div>
+                  <div class="product-price">$75.00</div>
+                </div>
+                <div class="product-card">
+                  <div class="product-img" style="background: linear-gradient(135deg,#a855f7,#7c3aed);">🧥</div>
+                  <div class="product-name">Purple Hoodie</div>
+                  <div class="product-price">$82.00</div>
+                </div>
+                <div class="product-card">
+                  <div class="product-img" style="background: linear-gradient(135deg,#e2e8f0,#94a3b8);">👕</div>
+                  <div class="product-name">White Tee</div>
+                  <div class="product-price">$24.00</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Donut -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Sales by Category</span>
+              </div>
+              <div class="donut-wrap">
+                <div class="donut-chart">
+                  <canvas id="donutChart"></canvas>
+                  <div class="donut-center">
+                    <span>68%</span>
+                    <span>Total</span>
+                  </div>
+                </div>
+                <div class="legend">
+                  <div class="legend-item"><span class="legend-dot" style="background:#a855f7"></span> Apparel 42%</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Accessories 26%</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#38bdf8"></span> Footwear 18%</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#34d399"></span> Other 14%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="metrics">
+              <div class="metric-card">
+                <div class="metric-label">Total Orders</div>
+                <div class="metric-value">845</div>
+                <div class="metric-sub up">↑ 12.4% vs last week</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Active Users</div>
+                <div class="metric-value">1,398</div>
+                <div class="metric-sub up">↑ 8.2% this month</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2: Area chart + Big stat -->
+          <div class="row row-mid">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Revenue Overview</span>
+                <span class="badge">Last 7 days</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="areaChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card" style="padding:0; overflow:hidden;">
+              <div class="big-stat">
+                <div class="big-stat-label">Total Revenue</div>
+                <div class="big-stat-value">$32,880</div>
+              </div>
+              <div style="padding: 0 16px 16px;">
+                <div class="progress-list">
+                  <div class="progress-item">
+                    <div class="progress-header"><span>Online Sales</span><span>72%</span></div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:72%"></div></div>
+                  </div>
+                  <div class="progress-item">
+                    <div class="progress-header"><span>In-store</span><span>18%</span></div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:18%; background:linear-gradient(90deg,#38bdf8,#818cf8)"></div></div>
+                  </div>
+                  <div class="progress-item">
+                    <div class="progress-header"><span>Wholesale</span><span>10%</span></div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:10%; background:linear-gradient(90deg,#34d399,#10b981)"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 3: Table + Bar chart -->
+          <div class="row row-bot">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Recent Orders</span>
+                <span class="badge">View all</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Order ID</th>
+                      <th>Customer</th>
+                      <th>Product</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>#ORD-7842</td>
+                      <td>Alex Rivera</td>
+                      <td>Purple Hoodie</td>
+                      <td>$82.00</td>
+                      <td><span class="status success">Completed</span></td>
+                    </tr>
+                    <tr>
+                      <td>#ORD-7841</td>
+                      <td>Sam Chen</td>
+                      <td>Classic Tee</td>
+                      <td>$29.00</td>
+                      <td><span class="status pending">Pending</span></td>
+                    </tr>
+                    <tr>
+                      <td>#ORD-7840</td>
+                      <td>Jordan Lee</td>
+                      <td>Orange Hoodie</td>
+                      <td>$75.00</td>
+                      <td><span class="status success">Completed</span></td>
+                    </tr>
+                    <tr>
+                      <td>#ORD-7839</td>
+                      <td>Taylor Kim</td>
+                      <td>White Tee ×2</td>
+                      <td>$48.00</td>
+                      <td><span class="status failed">Cancelled</span></td>
+                    </tr>
+                    <tr>
+                      <td>#ORD-7838</td>
+                      <td>Morgan Blake</td>
+                      <td>Purple Hoodie</td>
+                      <td>$82.00</td>
+                      <td><span class="status success">Completed</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Weekly Performance</span>
+              </div>
+              <div class="bar-legend">
+                <span><span class="dot" style="background:#a855f7"></span> Sales</span>
+                <span><span class="dot" style="background:#38bdf8"></span> Visitors</span>
+              </div>
+              <div class="chart-box tall">
+                <canvas id="barChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Chart.js defaults
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.font.size = 11;
+
+    // Donut Chart
+    new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Apparel', 'Accessories', 'Footwear', 'Other'],
+        datasets: [{
+          data: [42, 26, 18, 14],
+          backgroundColor: ['#a855f7', '#ec4899', '#38bdf8', '#34d399'],
+          borderWidth: 0,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '72%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#e2e8f0',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1
+          }
+        }
+      }
+    });
+
+    // Area Chart
+    const areaCtx = document.getElementById('areaChart').getContext('2d');
+    const gradient = areaCtx.createLinearGradient(0, 0, 0, 180);
+    gradient.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+    gradient.addColorStop(1, 'rgba(168, 85, 247, 0.02)');
+
+    new Chart(areaCtx, {
+      type: 'line',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Revenue',
+          data: [4200, 3800, 5100, 4800, 6200, 5900, 7100],
+          borderColor: '#c084fc',
+          backgroundColor: gradient,
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#c084fc'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#e2e8f0',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1,
+            callbacks: {
+              label: ctx => '$' + ctx.parsed.y.toLocaleString()
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#64748b' }
+          },
+          y: {
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            ticks: {
+              color: '#64748b',
+              callback: v => '$' + (v / 1000) + 'k'
+            },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [
+          {
+            label: 'Sales',
+            data: [65, 48, 72, 55, 80, 68, 90],
+            backgroundColor: 'rgba(168, 85, 247, 0.8)',
+            borderRadius: 6,
+            borderSkipped: false,
+            barPercentage: 0.6
+          },
+          {
+            label: 'Visitors',
+            data: [40, 55, 38, 62, 45, 70, 52],
+            backgroundColor: 'rgba(56, 189, 248, 0.7)',
+            borderRadius: 6,
+            borderSkipped: false,
+            barPercentage: 0.6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#e2e8f0',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#64748b' }
+          },
+          y: {
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            ticks: { color: '#64748b' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
